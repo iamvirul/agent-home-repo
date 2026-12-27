@@ -1,0 +1,33 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Sample BFF", "version": "1.0.0" },
+  "paths": {
+    "/bff/products/{id}": {
+      "get": {
+        "operationId": "getProductView",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "The product, ready to display",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductView" } } }
+          },
+          "404": { "description": "No product has this id" },
+          "502": { "description": "The API failed or timed out" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ProductView": {
+        "type": "object",
+        "required": ["id", "name", "displayPrice"],
+        "properties": {
+          "id": { "type": "string", "examples": ["p1"] },
+          "name": { "type": "string", "examples": ["Desk lamp"] },
+          "displayPrice": { "type": "string", "examples": ["$24.99"] }
+        }
+      }
+    }
+  }
+}

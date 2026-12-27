@@ -1,0 +1,21 @@
+{
+  "name": "sample-bff",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "generate": "openapi-typescript contracts/api.openapi.json -o src/generated/api.ts",
+    "build": "tsc --noEmit",
+    "lint": "openapi-typescript contracts/api.openapi.json -o src/generated/api.ts --check",
+    "test": "node --test 'test/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3"
+  }
+}
