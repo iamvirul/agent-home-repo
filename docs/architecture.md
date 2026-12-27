@@ -138,5 +138,5 @@ A provider owns its contract file, and each consumer keeps a copy so it can buil
 - **Skills inside a project repo** did not appear in Test J. Put shared skills in the home repo.
 - **Hooks and settings inside a project repo** do not apply to a session started in the home repo.
 - **Linked checkouts** are skipped by root searches. Search them by path, as in `repos/<name>`.
-- **Windows** needs Git Bash or WSL, and symlink support for `.agents/skills`. Not tested.
+- **Windows** needs Git Bash and `jq`. The scripts are tested there, but not an agent session. `.agents/skills` is a link only where Windows allows symlinks. Otherwise it is a small file, and agents other than Claude Code may not find the skills.
 - **Version dependence.** The loading behavior was tested on Claude Code 2.1.358. Recheck after major upgrades with the steps in [verification.md](verification.md).

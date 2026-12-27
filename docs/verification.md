@@ -16,6 +16,7 @@ Each check used a separate workspace built with `./examples/demo.sh`. Paths are 
 | 8 | Create a workspace from a cloned template | **Pass** |
 | 9 | Real public projects | **Pass**, after fixing a rule-loading problem it exposed |
 | 10 | Linux, through GitHub Actions | **Pass** |
+| 11 | Windows, through GitHub Actions | **Pass**, after fixing the problems it exposed |
 
 ## 1. Setup is repeatable
 
@@ -193,10 +194,20 @@ Long repo names also broke the alignment of the result tables. That is fixed and
 
 The workflow also runs the script tests on macOS.
 
+## 11. Windows
+
+The script tests also run on Windows, in Git Bash 5.3 with git 2.56 and jq 1.8. Before the fixes, no test finished within 15 minutes. All of them pass now. The runs exposed these problems, all fixed:
+
+- `setup.sh` hung. It piped each rule into `cmp`, which stops reading early, and the writer then waited forever.
+- A path such as `C:/code/api` was taken as relative.
+- A new workspace got a copy of the skills in place of the link.
+
+A separate run started the scripts from PowerShell, in a folder with a space in its name. It created the demo, set it up twice, and linked a repo by its Windows path. The link was a junction, and an edit through it changed the original checkout.
+
 ## Not tested
 
 - Your own private repos, and cloning over SSH. Check 9 used public repos over HTTPS.
 - A real BFF. The real projects in check 9 were an API, a UI that calls it directly, and an unrelated system.
-- Windows.
+- Agent sessions on Windows, and the sample repos' own builds there. Check 11 covers the scripts.
 - Agent sessions on Linux. Check 10 covers the scripts there, not an agent.
 - An interactive Claude Code session, including the trust prompt. All sessions used `claude -p`.
