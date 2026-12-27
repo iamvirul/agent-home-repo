@@ -32,6 +32,25 @@ resolve_path() {
   (cd "$path" 2> /dev/null && pwd -P)
 }
 
+# link_folder <target> <link>
+link_folder() {
+  if [ "$ON_WINDOWS" -eq 0 ]; then ln -s "$1" "$2"; return; fi
+  # Git Bash's ln copies the folder, so work would go into the copy. A junction
+  # is a real link and, unlike a symlink, needs no administrator rights.
+  # The paths go through the environment, so no shell has to quote them.
+  # shellcheck disable=SC2016 # PowerShell expands these, not Bash
+  LINK_TARGET="$(native_path "$1")" LINK_PATH="$(native_path "$2")" powershell.exe -NoProfile -NonInteractive -Command \
+    '$ErrorActionPreference = "Stop"; New-Item -ItemType Junction -Path $env:LINK_PATH -Target $env:LINK_TARGET | Out-Null'
+}
+
+# Whether a clone came from this address. Git for Windows stores a local path in its own form.
+has_origin() {
+  local origin
+  origin="$(git -C "$1" remote get-url origin 2> /dev/null)" || return 1
+  if [ "$origin" = "$2" ]; then return 0; fi
+  [ "$ON_WINDOWS" -eq 1 ] && [ -d "$2" ] && [ "$(cygpath -m "$2")" = "$(cygpath -m "$origin")" ]
+}
+
 # Finds every conflict up front, so a bad configuration changes nothing.
 preflight() {
   local name url path target checkout bad=0
@@ -55,7 +74,7 @@ preflight() {
     elif [ -e "$checkout" ]; then
       if [ ! -e "$checkout/.git" ]; then
         error "$name: repos/$name exists but is not a git repository; move it away and rerun"; bad=1
-      elif [ "$(git -C "$checkout" remote get-url origin 2> /dev/null)" != "$url" ]; then
+      elif ! has_origin "$checkout" "$url"; then
         error "$name: the origin of repos/$name does not match the url in workspace.json"; bad=1
       fi
     fi
@@ -102,10 +121,10 @@ connect_repos() {
     if [ -n "$path" ]; then
       target="$(resolve_path "$path")"
       if [ ! -L "$REPOS_DIR/$name" ]; then
-        ln -s "$target" "$REPOS_DIR/$name"
+        if ! link_folder "$target" "$REPOS_DIR/$name"; then error "$name: could not link to $target"; FAILED=1; continue; fi
         note_change "linked $name to $target"
       fi
-      register_directory "$target"
+      register_directory "$(native_path "$target")"
     elif [ ! -e "$REPOS_DIR/$name" ]; then
       clone_repo "$name" "$(repo_field "$name" .url)"
     fi

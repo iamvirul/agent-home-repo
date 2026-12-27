@@ -28,6 +28,15 @@ absolute_path() {
   echo "$(cd "$existing" && pwd -P)$rest"
 }
 
+# Windows keeps no executable flag and usually no symlinks, so a commit made there
+# would break both for everyone on macOS and Linux. Staging them once keeps them.
+stage_modes() {
+  local target="$1" link
+  git -C "$target" add --chmod=+x -- scripts/*.sh
+  link="$(printf '../.claude/skills' | git -C "$target" hash-object -w --stdin)"
+  git -C "$target" update-index --add --cacheinfo "120000,$link,.agents/skills"
+}
+
 main() {
   local target tool
   case "${1:-}" in
@@ -49,7 +58,7 @@ main() {
   mkdir -p "$target"
   # Copy a fixed list, so personal or generated files are never included.
   tar -cf - -C "$TEMPLATE_ROOT" --exclude '.DS_Store' --exclude 'scripts/new-workspace.sh' \
-    .agents .claude/settings.json .claude/skills .gitignore .ignore AGENTS.md CLAUDE.md rules scripts workspace.schema.json \
+    .agents .claude/settings.json .claude/skills .gitattributes .gitignore .ignore AGENTS.md CLAUDE.md rules scripts workspace.schema.json \
     | tar -xf - -C "$target"
   cp "$TEMPLATE_ROOT/docs/workspace-guide.md" "$target/README.md"
   # MIT asks for the notice in every copy. Not named LICENSE, because it covers
@@ -57,6 +66,7 @@ main() {
   cp "$TEMPLATE_ROOT/LICENSE" "$target/TEMPLATE-LICENSE"
   jq --arg name "$(basename "$target")" '.name = $name' "$TEMPLATE_ROOT/workspace.json" > "$target/workspace.json"
   git init -q -b main "$target"
+  case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) stage_modes "$target" ;; esac
 
   echo "Workspace created in $target"
   echo "Next:"
