@@ -35,6 +35,10 @@ stage_modes() {
   (cd "$target" && git add --chmod=+x -- scripts/*.sh)
   link="$(printf '../.claude/skills' | git -C "$target" hash-object -w --stdin)"
   git -C "$target" update-index --add --cacheinfo "120000,$link,.agents/skills"
+  # tar made a copy of the skills here. Git writes a link, or a small file in its
+  # place where Windows allows none, and commits either as the link.
+  rm -rf "$target/.agents/skills"
+  git -C "$target" checkout-index -- .agents/skills
 }
 
 main() {

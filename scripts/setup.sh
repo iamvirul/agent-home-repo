@@ -24,6 +24,8 @@ note_change() { echo "  $*"; CHANGED=1; }
 # Absolute, symlink-free form of a manifest path (relative paths start at the home repo).
 resolve_path() {
   local path="$1"
+  # C:/code/api and C:\code\api are absolute too, which Bash would not know.
+  if [ "$ON_WINDOWS" -eq 1 ]; then path="$(cygpath -u "$path")"; fi
   case "$path" in
     \~/*) path="$HOME/${path#\~/}" ;;
     /*) ;;

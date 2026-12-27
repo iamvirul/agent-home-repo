@@ -107,6 +107,17 @@ test_setup_links_local_path_and_registers_it() {
   has "Nothing to change"
 }
 
+test_setup_links_a_path_written_the_windows_way() {
+  [ "$ON_WINDOWS" -eq 1 ] || return 0
+  local style
+  for style in -w -m; do
+    jq -n --arg p "$(cygpath "$style" "$PWD/remotes/api")" '{repos: {api: {path: $p}}}' > workspace.local.json
+    run 0 ./scripts/setup.sh
+    [ -L repos/api ] || fail "not linked with $style"
+  done
+  has "Nothing to change"
+}
+
 test_setup_local_override_wins_over_url() {
   jq -n '{repos: {api: {path: "remotes/api"}}}' > workspace.local.json
   run 0 ./scripts/setup.sh
@@ -356,7 +367,7 @@ test_new_workspace_does_not_mention_template_files() {
 
 test_new_workspace_has_its_own_git_history() {
   run 0 "$TEMPLATE_ROOT/scripts/new-workspace.sh" out
-  [ "$(git -C out rev-parse --show-toplevel)" = "$(cd out && pwd -P)" ] || fail "not its own repository"
+  [ "$(cd "$(git -C out rev-parse --show-toplevel)" && pwd -P)" = "$(cd out && pwd -P)" ] || fail "not its own repository"
   [ -z "$(git -C out remote)" ] || fail "has a remote"
   ! git -C out rev-parse --verify --quiet HEAD > /dev/null || fail "should leave the first commit to the user"
 }
