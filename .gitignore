@@ -1,0 +1,13 @@
+# Project clones keep their own git history. The .ignore file next to this one
+# lets searches from the root still see them.
+/repos/
+
+# Written by the scripts
+/.claude/rules/generated/
+/.logs/
+
+# Personal
+/workspace.local.json
+/CLAUDE.local.md
+/.claude/settings.local.json
+.DS_Store

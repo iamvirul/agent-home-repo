@@ -1,0 +1,3 @@
+# Read by ripgrep-based search tools; it overrides .gitignore.
+# Do not add "!/repos/**": that would also expose node_modules inside the repos.
+!/repos/
