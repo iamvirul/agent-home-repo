@@ -10,6 +10,16 @@ readonly HOME_ROOT
 readonly REPOS_DIR="$HOME_ROOT/repos"
 readonly RULES_OUT="$HOME_ROOT/.claude/rules/generated"
 
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) readonly ON_WINDOWS=1 ;;
+  *) readonly ON_WINDOWS=0 ;;
+esac
+
+# jq ends its lines with CRLF on Windows, and the CR would end up in names and paths.
+if [ "$ON_WINDOWS" -eq 1 ]; then
+  jq() { command jq --binary "$@"; }
+fi
+
 # Never let git block on a password prompt when nobody can answer it.
 [ -t 0 ] || export GIT_TERMINAL_PROMPT=0
 
@@ -17,10 +27,15 @@ error() { echo "error: $*" >&2; }
 warn() { echo "warning: $*" >&2; }
 die_config() { error "$*"; exit "$EXIT_CONFIG"; }
 
+install_hint() {
+  if [ "$1" = jq ] && [ "$ON_WINDOWS" -eq 1 ]; then echo "; install it with: winget install jqlang.jq"; fi
+}
+
 require_tools() {
   local tool
   for tool in git jq; do
-    command -v "$tool" > /dev/null || die_config "'$tool' is required but not installed"
+    # type -P looks past the jq function above.
+    type -P "$tool" > /dev/null || die_config "'$tool' is required but not installed$(install_hint "$tool")"
   done
 }
 
@@ -72,6 +87,9 @@ require_known_repos() {
     [ -n "$(repo_field "$name" .name)" ] || die_config "unknown repo '$name'; workspace.json has: $(repo_names | tr '\n' ' ')"
   done
 }
+
+# A path the way programs outside Git Bash write it: C:\code\api instead of /c/code/api.
+native_path() { if [ "$ON_WINDOWS" -eq 1 ]; then cygpath -w "$1"; else echo "$1"; fi; }
 
 is_checkout() { [ -e "$REPOS_DIR/$1/.git" ]; }
 
@@ -148,7 +166,10 @@ RULE
 stale_rules() {
   local name file
   for name in $(repo_names); do
-    if ! render_rule "$name" | cmp -s - "$RULES_OUT/$name.md"; then echo "$name"; fi
+    # Not piped into cmp: it stops reading at the first difference, and in Git
+    # Bash the program still writing to it then waits forever.
+    file="$RULES_OUT/$name.md"
+    if [ ! -f "$file" ] || [ "$(render_rule "$name")" != "$(cat "$file")" ]; then echo "$name"; fi
   done
   for file in "$RULES_OUT"/*.md; do
     [ -f "$file" ] || continue

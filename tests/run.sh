@@ -4,6 +4,10 @@
 set -uo pipefail
 
 TEMPLATE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) ON_WINDOWS=1 ;; *) ON_WINDOWS=0 ;; esac
+# As in scripts/lib/common.sh: jq writes CRLF on Windows otherwise.
+if [ "$ON_WINDOWS" -eq 1 ]; then jq() { command jq --binary "$@"; }; fi
+
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/home-repo-tests.XXXXXX")"
 trap 'rm -rf "$TMP_ROOT"' EXIT
 
@@ -93,9 +97,24 @@ test_setup_links_local_path_and_registers_it() {
   echo '{"permissions":{"allow":["Read"]}}' > .claude/settings.local.json
   run 0 ./scripts/setup.sh
   [ -L repos/api ] || fail "not linked"
-  jq -e --arg p "$(cd remotes/api && pwd -P)" '.permissions.additionalDirectories == [$p] and .permissions.allow == ["Read"]' \
+  local target; target="$(cd remotes/api && pwd -P)"
+  if [ "$ON_WINDOWS" -eq 1 ]; then target="$(cygpath -w "$target")"; fi
+  jq -e --arg p "$target" '.permissions.additionalDirectories == [$p] and .permissions.allow == ["Read"]' \
     .claude/settings.local.json > /dev/null || fail "settings wrong: $(cat .claude/settings.local.json)"
+  echo work > repos/api/through-link.txt
+  [ -f remotes/api/through-link.txt ] || fail "a copy was made instead of a link"
   run 0 ./scripts/setup.sh
+  has "Nothing to change"
+}
+
+test_setup_links_a_path_written_the_windows_way() {
+  [ "$ON_WINDOWS" -eq 1 ] || return 0
+  local style
+  for style in -w -m; do
+    jq -n --arg p "$(cygpath "$style" "$PWD/remotes/api")" '{repos: {api: {path: $p}}}' > workspace.local.json
+    run 0 ./scripts/setup.sh
+    [ -L repos/api ] || fail "not linked with $style"
+  done
   has "Nothing to change"
 }
 
@@ -317,7 +336,8 @@ bff" ] || fail "wrong affected list: $OUT"
 # A copy of the template holding personal and generated files that must not spread.
 make_used_template() {
   mkdir template
-  (cd "$TEMPLATE_ROOT" && tar -cf - --exclude ./.git --exclude ./repos --exclude node_modules .) | tar -xf - -C template
+  (cd "$TEMPLATE_ROOT" && tar -cf - --exclude ./.git --exclude ./repos --exclude node_modules .) \
+    | { tar -xf - -C template && cat > /dev/null; } # cat: see new-workspace.sh
   mkdir -p template/repos/api template/.logs template/.claude/rules/generated
   echo PRIVATE | tee template/workspace.local.json template/CLAUDE.local.md template/.claude/settings.local.json \
     template/repos/api/code template/.logs/api.log template/.claude/rules/generated/api.md template/rules/.DS_Store > /dev/null
@@ -327,12 +347,13 @@ test_new_workspace_contains_only_what_a_workspace_needs() {
   make_used_template
   run 0 template/scripts/new-workspace.sh "shop workspace"
   [ "$(cd "shop workspace" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ')" = \
-    ".agents .claude .git .gitignore .ignore AGENTS.md CLAUDE.md README.md TEMPLATE-LICENSE rules scripts workspace.json workspace.schema.json " ] \
+    ".agents .claude .git .gitattributes .gitignore .ignore AGENTS.md CLAUDE.md README.md TEMPLATE-LICENSE rules scripts workspace.json workspace.schema.json " ] \
     || fail "unexpected contents: $(ls -A "shop workspace")"
   ! grep -rq PRIVATE "shop workspace" || fail "personal files copied: $(grep -rl PRIVATE "shop workspace")"
   [ -z "$(find "shop workspace" -name .DS_Store)" ] || fail ".DS_Store copied"
   [ ! -e "shop workspace/scripts/new-workspace.sh" ] || fail "template-only script copied"
-  [ -f "shop workspace/.agents/skills/onboard-repo/SKILL.md" ] || fail "skills link broken"
+  # Git for Windows checks a symlink out as a file unless symlinks are turned on.
+  [ "$ON_WINDOWS" -eq 1 ] || [ -f "shop workspace/.agents/skills/onboard-repo/SKILL.md" ] || fail "skills link broken"
   [ "$(jq -r .name "shop workspace/workspace.json")" = "shop workspace" ] || fail "name not set"
   cmp -s template/docs/workspace-guide.md "shop workspace/README.md" || fail "README is not the workspace guide"
   cmp -s template/LICENSE "shop workspace/TEMPLATE-LICENSE" || fail "license notice not copied"
@@ -347,9 +368,24 @@ test_new_workspace_does_not_mention_template_files() {
 
 test_new_workspace_has_its_own_git_history() {
   run 0 "$TEMPLATE_ROOT/scripts/new-workspace.sh" out
-  [ "$(git -C out rev-parse --show-toplevel)" = "$(cd out && pwd -P)" ] || fail "not its own repository"
+  [ "$(cd "$(git -C out rev-parse --show-toplevel)" && pwd -P)" = "$(cd out && pwd -P)" ] || fail "not its own repository"
   [ -z "$(git -C out remote)" ] || fail "has a remote"
   ! git -C out rev-parse --verify --quiet HEAD > /dev/null || fail "should leave the first commit to the user"
+}
+
+test_new_workspace_commits_the_same_modes_everywhere() {
+  run 0 "$TEMPLATE_ROOT/scripts/new-workspace.sh" out
+  git -C out add -A
+  git -C out commit -qm first
+  run 0 git -C out ls-tree -r HEAD
+  has "100755 blob $(git -C out rev-parse HEAD:scripts/setup.sh)"
+  has "120000 blob $(git -C out rev-parse HEAD:.agents/skills)"
+  [ "$(git -C out show HEAD:.agents/skills)" = ../.claude/skills ] || fail "skills link points elsewhere"
+}
+
+test_scripts_are_checked_out_with_unix_line_endings() {
+  [ "$(git -C "$TEMPLATE_ROOT" check-attr eol -- scripts/setup.sh)" = "scripts/setup.sh: eol: lf" ] || fail "no eol=lf"
+  ! grep -q $'\r' "$TEMPLATE_ROOT"/scripts/*.sh || fail "a script has CRLF"
 }
 
 test_new_workspace_can_be_set_up() {
@@ -393,14 +429,28 @@ test_demo_builds_a_workspace_that_sets_up() {
 
 tests="$(declare -F | awk '$3 ~ /^test_/ {print $3}')"
 [ $# -eq 0 ] || tests="$*"
+# Prints its result as soon as it is known, so a slow or stuck test can be told apart.
+run_test() {
+  local started=$SECONDS
+  if ( new_workspace "$1" && "$1" ) > "$TMP_ROOT/$1.out" 2>&1 < /dev/null; then
+    touch "$TMP_ROOT/$1.ok"
+    echo "ok    $1 ($((SECONDS - started))s)"
+  else
+    echo "FAIL  $1 ($((SECONDS - started))s)
+$(cat "$TMP_ROOT/$1.out")"
+  fi
+}
+
+# Starting programs is slow in Git Bash, so running everything at once only makes each test wait.
+if [ "$ON_WINDOWS" -eq 1 ]; then batch=6; else batch=1000; fi
+started_tests=0
 for t in $tests; do
-  ( new_workspace "$t" && "$t" ) > "$TMP_ROOT/$t.out" 2>&1 && touch "$TMP_ROOT/$t.ok" &
+  run_test "$t" &
+  started_tests=$((started_tests + 1))
+  if [ $((started_tests % batch)) -eq 0 ]; then wait; fi
 done
 wait
 failed=0
-for t in $tests; do
-  if [ -f "$TMP_ROOT/$t.ok" ]; then echo "ok    $t"; else
-    echo "FAIL  $t"; cat "$TMP_ROOT/$t.out"; failed=$((failed + 1)); fi
-done
+for t in $tests; do [ -f "$TMP_ROOT/$t.ok" ] || failed=$((failed + 1)); done
 echo "$(echo "$tests" | wc -w | tr -d ' ') tests, $failed failed"
 [ "$failed" -eq 0 ]

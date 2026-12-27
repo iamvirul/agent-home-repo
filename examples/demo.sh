@@ -23,7 +23,8 @@ commit_all() {
 for repo in api bff frontend; do
   work="$DEMO/.demo-remotes/$repo-source"
   mkdir -p "$work"
-  tar -cf - -C "$SAMPLES/$repo" --exclude node_modules --exclude dist --exclude target . | tar -xf - -C "$work"
+  tar -cf - -C "$SAMPLES/$repo" --exclude node_modules --exclude dist --exclude target . \
+    | { tar -xf - -C "$work" && cat > /dev/null; } # cat: see new-workspace.sh
   git init -q -b main "$work"
   commit_all "$work" "Initial sample"
   git clone -q --bare "$work" "$DEMO/.demo-remotes/$repo.git"

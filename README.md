@@ -8,7 +8,7 @@ This repo is a template. You create a separate workspace from it for each group 
 
 ## Create a workspace
 
-You need `git`, `jq` and Bash 3.2 or later, plus an AI coding agent such as Claude Code. On Windows, use WSL or Git Bash (not tested).
+You need `git`, `jq` and Bash 3.2 or later, plus an AI coding agent such as Claude Code. On Windows, run the commands in Git Bash, which comes with Git for Windows, and install `jq` with `winget install jqlang.jq`.
 
 **1. Clone the template once**
 

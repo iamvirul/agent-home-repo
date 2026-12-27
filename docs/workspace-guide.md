@@ -2,7 +2,7 @@
 
 This workspace lets one AI agent session work across several related repositories. Shared rules and skills live here once. The projects in `repos/` stay ordinary, separate git repositories.
 
-You need `git`, `jq` and Bash 3.2 or later, plus an AI coding agent such as Claude Code. On Windows, use WSL or Git Bash (not tested).
+You need `git`, `jq` and Bash 3.2 or later, plus an AI coding agent such as Claude Code. On Windows, run the commands in Git Bash, which comes with Git for Windows, and install `jq` with `winget install jqlang.jq`.
 
 ## Quick start
 
@@ -80,7 +80,7 @@ Commit, push and open PRs in each project repo as usual. The scripts never push 
 { "repos": { "api": { "path": "~/code/api" } } }
 ```
 
-Cloning is the better default. A linked repo works, but searches from the root skip it.
+Cloning is the better default. A linked repo works, but searches from the root skip it. On Windows the link is a junction, which needs no administrator rights, and `path` can be written as `C:/code/api`.
 
 **To remove a repo,** delete its entry and rerun setup. The clone stays in `repos/` until you delete it yourself.
 
@@ -151,6 +151,7 @@ None are required. These help if you control the repos:
 
 | Problem | Fix |
 |---|---|
+| `'jq' is required but not installed` on Windows | Run `winget install jqlang.jq`, then open a new Git Bash window |
 | `is still a placeholder` | Replace the example URLs in `workspace.json` |
 | `clone failed` | Try `git clone <url>` yourself. It is usually access or SSH keys |
 | `exists but is not a git repository` | Move that folder out of `repos/`, then rerun setup |
