@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Home repo workspace manifest",
+  "description": "Used by editors for autocomplete. scripts/lib/validate.jq is what the scripts enforce.",
+  "type": "object",
+  "required": ["repos"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "description": "A label for this group of projects." },
+    "repos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "role", "stack"],
+        "additionalProperties": false,
+        "oneOf": [{ "required": ["url"] }, { "required": ["path"] }],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "Folder name under repos/." },
+          "url": { "type": "string", "description": "Git URL to clone. Never include credentials." },
+          "path": { "type": "string", "description": "Existing local checkout to link instead of cloning. Absolute, ~/ or relative to this file." },
+          "role": { "type": "string", "description": "What this repo does. The agent uses it to work out which repos a task affects." },
+          "stack": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "Loads rules/stacks/<stack>.md for this repo." },
+          "dependsOn": { "type": "array", "items": { "type": "string" }, "description": "Repos this one consumes. Sets the implementation order." },
+          "defaultBranch": { "type": "string", "description": "Defaults to the remote's default branch." },
+          "commands": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Shell commands run from the repo root. Leave out any that do not apply.",
+            "properties": {
+              "install": { "type": "string" },
+              "build": { "type": "string" },
+              "lint": { "type": "string" },
+              "test": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "contracts": {
+      "type": "array",
+      "description": "Contract files that consumers keep a copy of. verify.sh fails when a copy differs.",
+      "items": {
+        "type": "object",
+        "required": ["provider", "file", "consumers"],
+        "additionalProperties": false,
+        "properties": {
+          "provider": { "type": "string" },
+          "file": { "type": "string", "description": "Path inside the provider repo." },
+          "consumers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["repo", "file"],
+              "additionalProperties": false,
+              "properties": { "repo": { "type": "string" }, "file": { "type": "string", "description": "Path inside the consumer repo." } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

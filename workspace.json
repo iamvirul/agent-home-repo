@@ -1,0 +1,45 @@
+{
+  "$schema": "./workspace.schema.json",
+  "name": "my-workspace",
+  "repos": [
+    {
+      "name": "api",
+      "url": "https://git.example.com/your-org/api.git",
+      "role": "REST API; owns the API contract",
+      "stack": "java-api",
+      "dependsOn": [],
+      "commands": {
+        "install": "mvn -q dependency:go-offline",
+        "build": "mvn -q -DskipTests package",
+        "test": "mvn -q test"
+      }
+    },
+    {
+      "name": "bff",
+      "url": "https://git.example.com/your-org/bff.git",
+      "role": "Backend for frontend; calls api, serves frontend",
+      "stack": "typescript-bff",
+      "dependsOn": ["api"],
+      "commands": {
+        "install": "npm ci",
+        "build": "npm run build",
+        "lint": "npm run lint",
+        "test": "npm test"
+      }
+    },
+    {
+      "name": "frontend",
+      "url": "https://git.example.com/your-org/frontend.git",
+      "role": "Web UI; calls bff only",
+      "stack": "react-js",
+      "dependsOn": ["bff"],
+      "commands": {
+        "install": "npm ci",
+        "build": "npm run build",
+        "lint": "npm run lint",
+        "test": "npm test"
+      }
+    }
+  ],
+  "contracts": []
+}
