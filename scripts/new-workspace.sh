@@ -60,10 +60,12 @@ main() {
   case "$target/" in "$TEMPLATE_ROOT"/*) die "choose a folder outside the template: $TEMPLATE_ROOT" ;; esac
 
   mkdir -p "$target"
-  # Copy a fixed list, so personal or generated files are never included.
+  # Copy a fixed list, so personal or generated files are never included. tar
+  # stops reading at the end marker, so cat takes the padding after it. Without
+  # that the first tar fails now and then with a write error.
   tar -cf - -C "$TEMPLATE_ROOT" --exclude '.DS_Store' --exclude 'scripts/new-workspace.sh' \
     .agents .claude/settings.json .claude/skills .gitattributes .gitignore .ignore AGENTS.md CLAUDE.md rules scripts workspace.schema.json \
-    | tar -xf - -C "$target"
+    | { tar -xf - -C "$target" && cat > /dev/null; }
   cp "$TEMPLATE_ROOT/docs/workspace-guide.md" "$target/README.md"
   # MIT asks for the notice in every copy. Not named LICENSE, because it covers
   # the template's files and must not license the user's own work.

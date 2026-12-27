@@ -336,7 +336,8 @@ bff" ] || fail "wrong affected list: $OUT"
 # A copy of the template holding personal and generated files that must not spread.
 make_used_template() {
   mkdir template
-  (cd "$TEMPLATE_ROOT" && tar -cf - --exclude ./.git --exclude ./repos --exclude node_modules .) | tar -xf - -C template
+  (cd "$TEMPLATE_ROOT" && tar -cf - --exclude ./.git --exclude ./repos --exclude node_modules .) \
+    | { tar -xf - -C template && cat > /dev/null; } # cat: see new-workspace.sh
   mkdir -p template/repos/api template/.logs template/.claude/rules/generated
   echo PRIVATE | tee template/workspace.local.json template/CLAUDE.local.md template/.claude/settings.local.json \
     template/repos/api/code template/.logs/api.log template/.claude/rules/generated/api.md template/rules/.DS_Store > /dev/null
