@@ -15,6 +15,7 @@ Each check used a separate workspace built with `./examples/demo.sh`. Paths are 
 | 7 | Other agents | Copilot CLI **pass**. Gemini, Codex and Cursor **not run** |
 | 8 | Create a workspace from a cloned template | **Pass** |
 | 9 | Real public projects | **Pass**, after fixing a rule-loading problem it exposed |
+| 10 | Linux, through GitHub Actions | **Pass** |
 
 ## 1. Setup is repeatable
 
@@ -183,9 +184,19 @@ In the first run **no scoped rule loaded automatically**. The agent read and edi
 
 Long repo names also broke the alignment of the result tables. That is fixed and covered by a test.
 
+## 10. Linux
+
+`.github/workflows/tests.yml` runs on every push and pull request. On Ubuntu with Bash 5.3, git 2.56 and jq 1.8:
+
+- All 36 script tests passed, and shellcheck reported nothing.
+- The demo was created and set up, a second setup reported `Nothing to change.`, and all three sample repos and both contracts passed.
+
+The workflow also runs the script tests on macOS.
+
 ## Not tested
 
 - Your own private repos, and cloning over SSH. Check 9 used public repos over HTTPS.
 - A real BFF. The real projects in check 9 were an API, a UI that calls it directly, and an unrelated system.
-- Windows and Linux.
+- Windows.
+- Agent sessions on Linux. Check 10 covers the scripts there, not an agent.
 - An interactive Claude Code session, including the trust prompt. All sessions used `claude -p`.
