@@ -417,14 +417,28 @@ test_demo_builds_a_workspace_that_sets_up() {
 
 tests="$(declare -F | awk '$3 ~ /^test_/ {print $3}')"
 [ $# -eq 0 ] || tests="$*"
+# Prints its result as soon as it is known, so a slow or stuck test can be told apart.
+run_test() {
+  local started=$SECONDS
+  if ( new_workspace "$1" && "$1" ) > "$TMP_ROOT/$1.out" 2>&1 < /dev/null; then
+    touch "$TMP_ROOT/$1.ok"
+    echo "ok    $1 ($((SECONDS - started))s)"
+  else
+    echo "FAIL  $1 ($((SECONDS - started))s)
+$(cat "$TMP_ROOT/$1.out")"
+  fi
+}
+
+# Starting programs is slow in Git Bash, so running everything at once only makes each test wait.
+if [ "$ON_WINDOWS" -eq 1 ]; then batch=6; else batch=1000; fi
+started_tests=0
 for t in $tests; do
-  ( new_workspace "$t" && "$t" ) > "$TMP_ROOT/$t.out" 2>&1 && touch "$TMP_ROOT/$t.ok" &
+  run_test "$t" &
+  started_tests=$((started_tests + 1))
+  if [ $((started_tests % batch)) -eq 0 ]; then wait; fi
 done
 wait
 failed=0
-for t in $tests; do
-  if [ -f "$TMP_ROOT/$t.ok" ]; then echo "ok    $t"; else
-    echo "FAIL  $t"; cat "$TMP_ROOT/$t.out"; failed=$((failed + 1)); fi
-done
+for t in $tests; do [ -f "$TMP_ROOT/$t.ok" ] || failed=$((failed + 1)); done
 echo "$(echo "$tests" | wc -w | tr -d ' ') tests, $failed failed"
 [ "$failed" -eq 0 ]
