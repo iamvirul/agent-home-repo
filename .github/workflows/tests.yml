@@ -1,0 +1,67 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Script tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show tool versions
+        run: bash --version | head -1; git --version; jq --version
+      - run: ./tests/run.sh
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck --version
+      - run: shellcheck -x scripts/*.sh scripts/lib/common.sh examples/demo.sh tests/run.sh
+
+  demo:
+    name: Demo workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Create the demo and set it up
+        run: |
+          ./examples/demo.sh "$RUNNER_TEMP/demo"
+          cd "$RUNNER_TEMP/demo"
+          ./scripts/setup.sh --install
+      - name: A second setup changes nothing
+        working-directory: ${{ runner.temp }}/demo
+        run: ./scripts/setup.sh | tee /dev/stderr | grep -q "Nothing to change"
+      - name: Verify all three sample repos
+        working-directory: ${{ runner.temp }}/demo
+        run: ./scripts/verify.sh

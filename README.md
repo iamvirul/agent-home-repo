@@ -1,5 +1,7 @@
 # agent-home-repo
 
+[![Tests](https://github.com/iamvirul/agent-home-repo/actions/workflows/tests.yml/badge.svg)](https://github.com/iamvirul/agent-home-repo/actions/workflows/tests.yml)
+
 Work on several related repositories from one AI agent session. Shared rules and skills live in one place. Your projects stay ordinary, separate git repositories.
 
 This repo is a template. You create a separate workspace from it for each group of projects.
@@ -40,7 +42,7 @@ The [workspace guide](docs/workspace-guide.md) covers `workspace.json`, daily us
 | `AGENTS.md`, `CLAUDE.md`, `rules/` | `tests/` |
 | `.claude/skills/` and `.claude/settings.json` | `docs/`, apart from the workspace guide |
 | `setup.sh`, `repos.sh` and `verify.sh` in `scripts/` | `new-workspace.sh` |
-| `LICENSE`, as `TEMPLATE-LICENSE` | |
+| `LICENSE`, as `TEMPLATE-LICENSE` | `.github/` |
 
 The new workspace has its own git repository with nothing committed yet. Commit it and share it with your team like any other repo.
 
@@ -74,7 +76,7 @@ Then ask:
 
 - Keep `workspace.json` as placeholders here. Put real repos in a workspace.
 - Edit the workspace guide in `docs/workspace-guide.md`. It becomes every new workspace's README, so it must not mention files that stay in the template.
-- Run the checks before committing:
+- Run the checks before committing. GitHub also runs them, plus the full demo, on every push and pull request:
 
 ```bash
 ./tests/run.sh
