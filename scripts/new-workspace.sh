@@ -52,6 +52,9 @@ main() {
     .agents .claude/settings.json .claude/skills .gitignore .ignore AGENTS.md CLAUDE.md rules scripts workspace.schema.json \
     | tar -xf - -C "$target"
   cp "$TEMPLATE_ROOT/docs/workspace-guide.md" "$target/README.md"
+  # MIT asks for the notice in every copy. Not named LICENSE, because it covers
+  # the template's files and must not license the user's own work.
+  cp "$TEMPLATE_ROOT/LICENSE" "$target/TEMPLATE-LICENSE"
   jq --arg name "$(basename "$target")" '.name = $name' "$TEMPLATE_ROOT/workspace.json" > "$target/workspace.json"
   git init -q -b main "$target"
 

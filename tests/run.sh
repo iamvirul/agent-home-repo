@@ -327,7 +327,7 @@ test_new_workspace_contains_only_what_a_workspace_needs() {
   make_used_template
   run 0 template/scripts/new-workspace.sh "shop workspace"
   [ "$(cd "shop workspace" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ')" = \
-    ".agents .claude .git .gitignore .ignore AGENTS.md CLAUDE.md README.md rules scripts workspace.json workspace.schema.json " ] \
+    ".agents .claude .git .gitignore .ignore AGENTS.md CLAUDE.md README.md TEMPLATE-LICENSE rules scripts workspace.json workspace.schema.json " ] \
     || fail "unexpected contents: $(ls -A "shop workspace")"
   ! grep -rq PRIVATE "shop workspace" || fail "personal files copied: $(grep -rl PRIVATE "shop workspace")"
   [ -z "$(find "shop workspace" -name .DS_Store)" ] || fail ".DS_Store copied"
@@ -335,6 +335,7 @@ test_new_workspace_contains_only_what_a_workspace_needs() {
   [ -f "shop workspace/.agents/skills/onboard-repo/SKILL.md" ] || fail "skills link broken"
   [ "$(jq -r .name "shop workspace/workspace.json")" = "shop workspace" ] || fail "name not set"
   cmp -s template/docs/workspace-guide.md "shop workspace/README.md" || fail "README is not the workspace guide"
+  cmp -s template/LICENSE "shop workspace/TEMPLATE-LICENSE" || fail "license notice not copied"
 }
 
 test_new_workspace_does_not_mention_template_files() {
