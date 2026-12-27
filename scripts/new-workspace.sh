@@ -32,7 +32,7 @@ absolute_path() {
 # would break both for everyone on macOS and Linux. Staging them once keeps them.
 stage_modes() {
   local target="$1" link
-  git -C "$target" add --chmod=+x -- scripts/*.sh
+  (cd "$target" && git add --chmod=+x -- scripts/*.sh)
   link="$(printf '../.claude/skills' | git -C "$target" hash-object -w --stdin)"
   git -C "$target" update-index --add --cacheinfo "120000,$link,.agents/skills"
 }
