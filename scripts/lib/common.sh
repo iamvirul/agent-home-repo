@@ -166,7 +166,10 @@ RULE
 stale_rules() {
   local name file
   for name in $(repo_names); do
-    if ! render_rule "$name" | cmp -s - "$RULES_OUT/$name.md"; then echo "$name"; fi
+    # Not piped into cmp: it stops reading at the first difference, and in Git
+    # Bash the program still writing to it then waits forever.
+    file="$RULES_OUT/$name.md"
+    if [ ! -f "$file" ] || [ "$(render_rule "$name")" != "$(cat "$file")" ]; then echo "$name"; fi
   done
   for file in "$RULES_OUT"/*.md; do
     [ -f "$file" ] || continue
