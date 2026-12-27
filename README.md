@@ -1,8 +1,8 @@
-# Home repo template
+# agent-home-repo
 
 Work on several related repositories from one AI agent session. Shared rules and skills live in one place. Your projects stay ordinary, separate git repositories.
 
-This repo is the template. You create a separate workspace from it for each group of projects.
+This repo is a template. You create a separate workspace from it for each group of projects.
 
 ## Create a workspace
 
@@ -11,8 +11,8 @@ You need `git`, `jq` and Bash 3.2 or later, plus an AI coding agent such as Clau
 **1. Clone the template once**
 
 ```bash
-git clone <template-url> home-repo-template
-cd home-repo-template
+git clone https://github.com/iamvirul/agent-home-repo.git
+cd agent-home-repo
 ```
 
 **2. Create a workspace in a new folder**
@@ -40,6 +40,7 @@ The [workspace guide](docs/workspace-guide.md) covers `workspace.json`, daily us
 | `AGENTS.md`, `CLAUDE.md`, `rules/` | `tests/` |
 | `.claude/skills/` and `.claude/settings.json` | `docs/`, apart from the workspace guide |
 | `setup.sh`, `repos.sh` and `verify.sh` in `scripts/` | `new-workspace.sh` |
+| `LICENSE`, as `TEMPLATE-LICENSE` | |
 
 The new workspace has its own git repository with nothing committed yet. Commit it and share it with your team like any other repo.
 
@@ -79,3 +80,7 @@ Then ask:
 ./tests/run.sh
 shellcheck -x scripts/*.sh scripts/lib/common.sh examples/demo.sh tests/run.sh
 ```
+
+## License
+
+[MIT](LICENSE). In a workspace, the notice covers only the files that came from this template. Your rules and the projects in `repos/` keep their own licenses.
